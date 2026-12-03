@@ -1,12 +1,7 @@
-name: Build IPA
+name: Calc IPA Build
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'CalcGate.m'
-      - '.github/workflows/build.yml'
-      - 'package.zip'
 
 permissions:
   contents: write
@@ -44,5 +39,26 @@ jobs:
           git clone --depth 1 https://github.com/Tyilo/insert_dylib.git
           clang insert_dylib/insert_dylib/main.c -o insert_dylib_bin
           ./insert_dylib_bin --strip-codesig --inplace --all-yes "@executable_path/Frameworks/CalcGate.dylib" "$APP/$EXE"
-          echo "---- check ----"
           otool -L "$APP/$EXE" | grep CalcGate
+
+      - name: Repack IPA
+        run: |
+          cd work
+          zip -qry ../3105-calculator.ipa Payload
+          cd ..
+          ls -la 3105-calculator.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3105-calculator-ipa
+          path: 3105-calculator.ipa
+
+      - name: Publish Release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" 3105-calculator.ipa \
+            --title "3105 Calculator build ${{ github.run_number }}" \
+            --notes "Unsigned IPA"
