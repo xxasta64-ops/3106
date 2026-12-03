@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -59,25 +59,4 @@ jobs:
           fat.write(p)
           PY
           fi
-          echo "---- check ----"
-          otool -L "$APP/$EXE" | grep CalcGate
-
-      - name: Repack IPA
-        run: |
-          cd work
-          zip -qry ../3105-calculator.ipa Payload
-          cd ..
-          ls -la 3105-calculator.ipa
-
-      - name: Publish as Release (direct download)
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "build-${{ github.run_number }}" 3105-calculator.ipa \
-            --title "3105 Calculator build ${{ github.run_number }}" \
-            --notes "Unsigned IPA - sign it with Sideloadly / AltStore / TrollStore."
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: 3105-calculator-ipa
-          path: 3105-calculator.ipa
+          echo "---- c
