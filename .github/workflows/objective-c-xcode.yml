@@ -41,22 +41,8 @@ jobs:
         run: |
           mkdir -p "$APP/Frameworks"
           cp CalcGate.dylib "$APP/Frameworks/"
-          cp "$APP/$EXE" exe.bak
-          DYLIB="@executable_path/Frameworks/CalcGate.dylib"
-          if ! ( git clone --depth 1 https://github.com/Tyilo/insert_dylib.git \
-                 && clang insert_dylib/insert_dylib/main.c -o insert_dylib_bin \
-                 && ./insert_dylib_bin --strip-codesig --inplace --all-yes "$DYLIB" "$APP/$EXE" \
-                 && otool -L "$APP/$EXE" | grep -q CalcGate ); then
-            echo "insert_dylib failed -> trying lief"
-            cp exe.bak "$APP/$EXE"
-            pip3 install lief --break-system-packages || pip3 install lief
-            python3 - <<'PY'
-          import lief, os
-          p = os.environ["APP"] + "/" + os.environ["EXE"]
-          fat = lief.MachO.parse(p)
-          b = fat.at(0)
-          b.add_library("@executable_path/Frameworks/CalcGate.dylib")
-          fat.write(p)
-          PY
-          fi
-          echo "---- c
+          git clone --depth 1 https://github.com/Tyilo/insert_dylib.git
+          clang insert_dylib/insert_dylib/main.c -o insert_dylib_bin
+          ./insert_dylib_bin --strip-codesig --inplace --all-yes "@executable_path/Frameworks/CalcGate.dylib" "$APP/$EXE"
+          echo "---- check ----"
+          otool -L "$APP/$EXE" | grep CalcGate
